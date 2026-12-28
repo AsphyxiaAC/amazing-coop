@@ -183,10 +183,13 @@ let yt=null,listo=false,quiere=false;const vol=$('#vol');vol.value=40;try{vol.va
 function pinta(t){$('#mus').classList.toggle('on',quiere&&t==='Imagine Dragons');$('#mb').innerHTML=quiere?IC.pausa:IC.play;$('#mb').setAttribute('aria-label',quiere?'Pausar música':'Activar música');$('#mv').hidden=!quiere;$('#ms').textContent=t}
 const falla=()=>{quiere=false;pinta('No se pudo cargar la música')};pinta('Haz clic para activar');
 $('#mb').onclick=()=>{quiere=!quiere;if(!quiere){if(listo)yt.pauseVideo();return pinta('En pausa')}
-pinta('Cargando...');if(listo)return yt.playVideo();if(yt||window.onYouTubeIframeAPIReady)return;
+pinta('Cargando...');if(listo)yt.playVideo();else cargar()};
+// Se deja listo al abrir la pagina para que suene al instante
+function cargar(){if(yt||window.onYouTubeIframeAPIReady)return;
 window.onYouTubeIframeAPIReady=()=>{yt=new YT.Player('yt',{videoId:CANCION,playerVars:{playsinline:1,rel:0,loop:1,playlist:CANCION},events:{onReady:()=>{listo=true;yt.setVolume(+vol.value);if(quiere)yt.playVideo()},onError:falla,
 onStateChange:e=>{if(e.data===1){quiere=true;pinta('Imagine Dragons')}else if(e.data===2){quiere=false;pinta('En pausa')}}}})};
-const c=document.createElement('script');c.src='https://www.youtube.com/iframe_api';c.onerror=()=>{delete window.onYouTubeIframeAPIReady;falla()};document.head.append(c)};
+const c=document.createElement('script');c.src='https://www.youtube.com/iframe_api';c.onerror=()=>{delete window.onYouTubeIframeAPIReady;if(quiere)falla()};document.head.append(c)}
+addEventListener('load',()=>setTimeout(cargar,300));
 vol.oninput=()=>{if(listo)yt.setVolume(+vol.value);try{localStorage.setItem('vol',vol.value)}catch(e){}};
 for(let i=0;i<28;i++){const e=document.createElement('i');e.className='em';e.style.cssText='left:'+Math.random()*100+'vw;animation-duration:'+(7+Math.random()*9)+'s;animation-delay:-'+Math.random()*16+'s';document.body.append(e)}
 </script></body></html>
