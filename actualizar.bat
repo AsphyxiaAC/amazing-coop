@@ -14,7 +14,7 @@ if not exist .git (
 "%GIT%" -c credential.helper=manager fetch origin
 if errorlevel 1 goto fin
 "%GIT%" reset -q origin/main
-"%GIT%" add index.html datos.js
+"%GIT%" add index.html datos.js img
 "%GIT%" -c user.name=AsphyxiaAC -c user.email=AsphyxiaAC@users.noreply.github.com commit -q -m "actualiza rank"
 "%GIT%" -c credential.helper=manager push origin main
 if not errorlevel 1 echo Web actualizada.
