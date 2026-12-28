@@ -3,7 +3,8 @@
 <meta name=description content="Ranking, logros, mods y comandos del servidor AMAZING COOP de Left 4 Dead 2">
 <meta property="og:title" content="AMAZING COOP - Ranking"><meta property="og:description" content="Busca tu puesto, tus logros y compárate con otros jugadores de Left 4 Dead 2"><meta property="og:type" content="website"><meta property="og:url" content="https://asphyxiaac.github.io/amazing-coop/"><meta property="og:image" content="https://asphyxiaac.github.io/amazing-coop/img/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><link rel=icon type="image/png" href="img/favicon.png"><link rel=apple-touch-icon href="img/icono-180.png"><meta name=theme-color content="#c02a1f">
 <link rel=preload as=font type="font/ttf" crossorigin href="img/letra-anton.ttf">
-<link rel=preconnect href="https://amazing-coop-default-rtdb.firebaseio.com" crossorigin>
+<script>// Pide el dato en vivo ya, mientras carga lo demas. Lo recoge conecta()
+if(window.EventSource&&!document.hidden){const e=new EventSource('https://amazing-coop-default-rtdb.firebaseio.com/web.json'),q=[];window.PRONTO={e,q};e.addEventListener('put',m=>q.push(m));e.addEventListener('patch',m=>q.push(m))}</script>
 <style>
 @font-face{font-family:Anton;src:url(img/letra-anton.ttf) format("truetype")}
 *{box-sizing:border-box}[hidden]{display:none!important}
@@ -197,7 +198,7 @@ let D=typeof DATA!=='undefined'?DATA:{jugadores:[],campanas:{},videos:[],fecha:'
 let J,P;function datos(d){D=d;J=D.jugadores;P=D.periodos||{};J.forEach((j,i)=>j.pos=i+1)}
 // Si datos.js es viejo, se espera un momento al dato en vivo en vez de mostrar numeros de antes
 datos(D);
-const muestra=()=>document.documentElement.classList.remove('esp');if(D.ts&&Date.now()/1000-D.ts>40){document.documentElement.classList.add('esp');setTimeout(muestra,1800)}
+const muestra=()=>document.documentElement.classList.remove('esp');if(D.ts&&Date.now()/1000-D.ts>40){document.documentElement.classList.add('esp');setTimeout(muestra,1200)}
 // Escribe solo si cambio, para que la pagina no parpadee. true = se escribio
 const pon=(q,h)=>{const e=$(q);if(e._h===h)return false;e._h=h;e.innerHTML=h;return true};
 const P_={craneo:'<path d="M12 3a8 8 0 00-5 14v3h10v-3a8 8 0 00-5-14z"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><path d="M11 20v-3M13 20v-3"/>',gota:'<path d="M12 3s6 7 6 11a6 6 0 01-12 0c0-4 6-11 6-11z"/>',mira:'<circle cx="12" cy="12" r="7"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/>',cruz:'<path d="M9 4h6v5h5v6h-5v5H9v-5H4V9h5z"/>',corazon:'<path d="M12 20S4 15 4 9a4 4 0 018-1 4 4 0 018 1c0 6-8 11-8 11z"/>',medalla:'<circle cx="12" cy="15" r="6"/><path d="M8 10L5 3h5l2 5 2-5h5l-3 7"/>',fuego:'<path d="M12 3c1 4 6 6 6 11a6 6 0 01-12 0c0-3 2-4 3-7 1 2 2 2 2 4 2-2 1-5 1-8z"/>',mapa:'<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>',estrella:'<path d="M12 3l3 6 6 1-4.500 4 1 6-5.500-3-5.500 3 1-6L3 10l6-1z"/>'};
@@ -395,8 +396,9 @@ function pega(ruta,v){const k=ruta.split('/').filter(Boolean);if(!k.length){caja
 function arma(){espera=0;const c=caja_,r=c.r||{},j=c.j||{};if(!r.orden||!r.ts)return;try{const d={ts:r.ts};for(const k in r)if(k!=='ts'&&k!=='orden')d[k]=JSON.parse(r[k]);
 d.jugadores=r.orden.split(',').filter(i=>j[i]).map(i=>{const x=JSON.parse(j[i]);if(c.f&&c.f[i])x.foto=c.f[i];return x});if(!d.jugadores.length||!d.campanas)return;
 if(ultTs&&r.ts!==ultTs)oido=Date.now();ultTs=r.ts;if(!RT&&r.ts<(D.ts||0))return;RT=true;nuevos(d);muestra()}catch(e){}}
-function conecta(){if(ES_||document.hidden||!window.EventSource)return;ES_=new EventSource(FB);
-const llega=e=>{try{const m=JSON.parse(e.data);if(!m)return;if(e.type==='put')pega(m.path,m.data);else for(const k in m.data)pega(m.path+'/'+k,m.data[k]);if(!espera)espera=setTimeout(arma,120)}catch(x){}};
+function conecta(){if(ES_||document.hidden||!window.EventSource)return;const pr=window.PRONTO;window.PRONTO=null;ES_=pr&&pr.e.readyState<2?pr.e:new EventSource(FB);let cola=pr&&ES_===pr.e?pr.q:null;
+const llega=e=>{try{const m=JSON.parse(e.data);if(!m)return;if(e.type==='put')pega(m.path,m.data);else for(const k in m.data)pega(m.path+'/'+k,m.data[k]);if(!espera)espera=setTimeout(arma,RT?120:0)}catch(x){}};
+if(cola){cola.splice(0).forEach(llega);cola.push=()=>0}
 ES_.addEventListener('put',llega);ES_.addEventListener('patch',llega);['cancel','auth_revoked'].forEach(x=>ES_.addEventListener(x,suelta));ES_.onerror=()=>{if(ES_&&ES_.readyState===2){suelta();setTimeout(conecta,60000)}}}
 function suelta(){if(ES_)ES_.close();ES_=null;RT=false;ultTs=0;caja_={}}
 // En segundo plano se suelta la conexion al minuto, para dejar sitio a otros (maximo 100 a la vez)
