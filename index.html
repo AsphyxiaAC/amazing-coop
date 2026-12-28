@@ -132,4 +132,8 @@ paginar(()=>cartas,b2,l,x=>x.querySelector('b').textContent);
 if(typeof DATA!=='undefined'&&DATA){const J=DATA.jugadores.filter(j=>j.pts>0),sum=k=>J.reduce((a,j)=>a+j[k],0),min=Object.values(DATA.campanas).reduce((a,c)=>a+c.minutos,0);
 const d=document.createElement('div');d.className='stats';d.innerHTML=[[J.length,'JUGADORES'],[sum('kills'),'INFECTADOS ELIMINADOS'],[sum('tanks'),'TANKS DERRIBADOS'],[Math.round(min/60),'HORAS DE CAMPAÑA']].map(x=>'<div><b>'+x[0].toLocaleString('en-US')+'</b><span>'+x[1]+'</span></div>').join('');document.getElementById('v-top').prepend(d)}
 })();
+</script><style>@media(min-width:1400px){.vg{grid-template-columns:repeat(5,1fr)!important}}</style><script>
+if(typeof DATA!=='undefined'&&DATA&&DATA.videos&&DATA.videos.length){const g=document.querySelector('.vg');g.innerHTML='';
+DATA.videos.forEach(v=>{const a=document.createElement('a');a.className='v';a.target='_blank';a.href='https://www.youtube.com/watch?v='+v.id;
+a.innerHTML='<div class=th><span class=play></span><img alt=""></div><p></p>';const i=a.querySelector('img');i.onerror=()=>i.remove();i.src='https://i.ytimg.com/vi/'+v.id+'/mqdefault.jpg';a.querySelector('p').textContent=v.titulo;g.append(a)})}
 </script>
