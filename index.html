@@ -191,8 +191,14 @@ if(idioma!=='es'&&idioma!=='en')idioma=/^(es|gl|ca|eu)/i.test(navigator.language
 function t(x){if(idioma!=='en')return x;if(Object.hasOwn(EN_T,x))return EN_T[x];for(const [r,p] of EN_R)if(r.test(x))return x.replace(r,p);return x}
 const $=s=>document.querySelector(s),num=v=>v.toLocaleString('en-US'),POR=20;
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const D=typeof DATA!=='undefined'?DATA:{jugadores:[],campanas:{},videos:[],fecha:'sin datos'};
-const J=D.jugadores,P=D.periodos||{};J.forEach((j,i)=>j.pos=i+1);
+let RT=false; // true = llegando datos en tiempo real
+let D=typeof DATA!=='undefined'?DATA:{jugadores:[],campanas:{},videos:[],fecha:'sin datos'};
+let J,P;function datos(d){D=d;J=D.jugadores;P=D.periodos||{};J.forEach((j,i)=>j.pos=i+1)}datos(D);
+// Escribe solo si cambio, para que la pagina no parpadee. true = se escribio
+const pon=(q,h)=>{const e=$(q);if(e._h===h)return false;e._h=h;e.innerHTML=h;return true};
+const P_={craneo:'<path d="M12 3a8 8 0 00-5 14v3h10v-3a8 8 0 00-5-14z"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><path d="M11 20v-3M13 20v-3"/>',gota:'<path d="M12 3s6 7 6 11a6 6 0 01-12 0c0-4 6-11 6-11z"/>',mira:'<circle cx="12" cy="12" r="7"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/>',cruz:'<path d="M9 4h6v5h5v6h-5v5H9v-5H4V9h5z"/>',corazon:'<path d="M12 20S4 15 4 9a4 4 0 018-1 4 4 0 018 1c0 6-8 11-8 11z"/>',medalla:'<circle cx="12" cy="15" r="6"/><path d="M8 10L5 3h5l2 5 2-5h5l-3 7"/>',fuego:'<path d="M12 3c1 4 6 6 6 11a6 6 0 01-12 0c0-3 2-4 3-7 1 2 2 2 2 4 2-2 1-5 1-8z"/>',mapa:'<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>',estrella:'<path d="M12 3l3 6 6 1-4.500 4 1 6-5.500-3-5.500 3 1-6L3 10l6-1z"/>'};
+const M_={'💀':'craneo','🩸':'gota','🎯':'mira','💊':'cruz','🤝':'corazon','🧟':'craneo','🔫':'mira','🏅':'medalla','🔥':'fuego','🗺️':'mapa','⭐':'estrella'};
+function iconos(){document.querySelectorAll('.aw em').forEach(e=>{const k=M_[e.textContent];if(k)e.innerHTML='<svg class=ico viewBox="0 0 24 24">'+P_[k]+'</svg>'});}
 const RG=[[0,'Novato','#a6aeab'],[50,'Recluta','#c98d5e'],[150,'Explorador','#6fd08c'],[300,'Cazador','#4fd6c8'],[500,'Sobreviviente','#63c7ff'],[2000,'Veterano','#b48cff'],[5000,'Leyenda','#ffc247']];
 const rango=p=>RG.filter(r=>p>=r[0]).pop();
 function falta(p){const s=RG.find(r=>r[0]>p),a=rango(p)[0];return s?{pc:(p-a)*100/(s[0]-a),t:'Faltan '+num(s[0]-p)+' para '+s[1]}:{pc:100,t:'Rango máximo'}}
@@ -221,7 +227,7 @@ b.innerHTML='<h3 id=pn>'+esc(j.n)+'</h3><div>'+chip(j.pts)+' <span class=n>#'+j.
 if(!j.id)b.querySelector('[data-x=copiar]').remove();
 b.onclick=e=>{const x=e.target.dataset.x;if(x==='cerrar')cerrar();if(x==='tarjeta')tarjeta(j);if(x==='comparar'){$('#ca').value=etq(j);$('#cb').value='';comparar();location.hash='comparar'}
 if(x==='copiar'){const u=location.href.split('#')[0].split('?')[0]+'#j='+j.id,ok=()=>e.target.textContent='¡COPIADO!',no=()=>prompt(t('Copia tu enlace:'),u);navigator.clipboard?navigator.clipboard.writeText(u).then(ok,no):no()}};
-$('#perfil').hidden=false;b.scrollTop=0;b.querySelector('[data-x=cerrar]').focus({preventScroll:true})}
+$('#perfil').hidden=false;b._j=JSON.stringify(j);b.scrollTop=0;b.querySelector('[data-x=cerrar]').focus({preventScroll:true})}
 $('#perfil').onclick=e=>{if(e.target.id==='perfil')cerrar()};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#tj').hidden)$('#tj').hidden=true;else if(e.key==='Escape'&&!$('#perfil').hidden)cerrar()});
 // Paginador
@@ -236,16 +242,15 @@ let L=tot?J.map(j=>[j,j.pts,j.kills,j.headshots,j.tanks,j.witches]):J.filter(j=>
 L=L.map((f,i)=>[i+1,...f]);const hay=L.length;L=L.filter(f=>f[1].n.toLowerCase().includes(q));
 $('#tit').textContent={total:'GENERAL',semana:'DE LA SEMANA',mes:'DEL MES'}[per];$('#desde').hidden=tot;
 $('#desde').textContent=tot?'':'Puntos ganados desde el '+(P[per]||'')+(per==='semana'?'. Se reinicia cada lunes.':'. Se reinicia el día 1.');
-$('#tabla').innerHTML='<thead><tr>'+['#','JUGADOR','PUNTOS','RANGO','PROGRESO','INFECTADOS','HEADSHOTS','TANKS','WITCHES'].map(x=>'<th>'+x).join('')+'</thead><tbody>'+L.slice(p1*POR,(p1+1)*POR).map(f=>{const j=f[1],s=falta(j.pts);
-return '<tr class=t'+f[0]+' data-j='+(j.pos-1)+'><td class=n>'+f[0]+(tot?mov(j):'')+'<td><button class=nj>'+esc(j.n)+'</button>'+rac(j)+'<td class=p>'+(tot?'':'+')+num(f[2])+'<td>'+chip(j.pts)+'<td><div class=pr>'+barra(s.pc)+'<span class=sm>'+s.t+'</span></div>'+f.slice(3).map(v=>'<td>'+num(v)).join('')}).join('')+'</tbody>';
-if(!L.length)$('#tabla').innerHTML='<tbody><tr><td class=vacio>'+(hay?'No se encontró ese jugador.':'Todavía nadie sumó puntos en este periodo. ¡Sé el primero!');
+pon('#tabla','<thead><tr>'+['#','JUGADOR','PUNTOS','RANGO','PROGRESO','INFECTADOS','HEADSHOTS','TANKS','WITCHES'].map(x=>'<th>'+x).join('')+'</thead><tbody>'+L.slice(p1*POR,(p1+1)*POR).map(f=>{const j=f[1],s=falta(j.pts);
+return '<tr class=t'+f[0]+' data-j='+(j.pos-1)+'><td class=n>'+f[0]+(tot?mov(j):'')+'<td><button class=nj>'+esc(j.n)+'</button>'+rac(j)+'<td class=p>'+(tot?'':'+')+num(f[2])+'<td>'+chip(j.pts)+'<td><div class=pr>'+barra(s.pc)+'<span class=sm>'+s.t+'</span></div>'+f.slice(3).map(v=>'<td>'+num(v)).join('')}).join('')+'</tbody>');
+if(!L.length)pon('#tabla','<tbody><tr><td class=vacio>'+(hay?'No se encontró ese jugador.':'Todavía nadie sumó puntos en este periodo. ¡Sé el primero!'));
 clicks($('#tabla'));paginar($('#pg1'),L.length,p1,p=>{p1=p;tabla()})}
 $('#b1').oninput=()=>{p1=0;tabla()};$('#seg').onclick=e=>{const p=e.target.dataset.p;if(!p)return;per=p;p1=0;[...e.currentTarget.children].forEach(b=>b.classList.toggle('a',b===e.target));tabla()};
-function lista(){const q=$('#b2').value.toLowerCase(),L=J.filter(j=>j.n.toLowerCase().includes(q));$('#lista').innerHTML=L.slice(p2*POR,(p2+1)*POR).map(j=>'<button class=rc data-j='+(j.pos-1)+'><b>'+esc(j.n)+'</b><span>#'+j.pos+' · '+num(j.pts)+' pts · '+rango(j.pts)[1]+'</span></button>').join('')||'No se encontró ese jugador.';clicks($('#lista'));paginar($('#pg2'),L.length,p2,p=>{p2=p;lista()})}
+function lista(){const q=$('#b2').value.toLowerCase(),L=J.filter(j=>j.n.toLowerCase().includes(q));pon('#lista',L.slice(p2*POR,(p2+1)*POR).map(j=>'<button class=rc data-j='+(j.pos-1)+'><b>'+esc(j.n)+'</b><span>#'+j.pos+' · '+num(j.pts)+' pts · '+rango(j.pts)[1]+'</span></button>').join('')||'No se encontró ese jugador.');clicks($('#lista'));paginar($('#pg2'),L.length,p2,p=>{p2=p;lista()})}
 $('#b2').oninput=()=>{p2=0;lista()};
 // Comparar (los nombres repetidos llevan su puesto)
-const rep={};J.forEach(j=>rep[j.n]=(rep[j.n]||0)+1);const etq=j=>rep[j.n]>1?j.n+' (#'+j.pos+')':j.n;
-$('#nombres').innerHTML=J.map(j=>'<option value="'+esc(etq(j))+'">').join('');
+let rep={};const etq=j=>rep[j.n]>1?j.n+' (#'+j.pos+')':j.n;
 const busca=v=>{v=v.trim().toLowerCase();return v&&J.find(j=>etq(j).toLowerCase()===v)};
 function comparar(){const a=busca($('#ca').value),b=busca($('#cb').value),c=$('#cmp');if(!a||!b){c.innerHTML='<div class=vacio>Elige dos jugadores de la lista para ver quién gana.</div>';return}
 let ga=0,gb=0;const pun=j=>j.kills?Math.round(j.headshots*100/j.kills):0;
@@ -256,16 +261,8 @@ $('#ca').oninput=$('#cb').oninput=comparar;
 // Portada
 const sum=k=>J.reduce((a,j)=>a+j[k],0),mejor=(k,L=J)=>L.reduce((a,j)=>!a||k(j)>k(a)?j:a,null);
 const CN=['Dead Center','Dark Carnival','Swamp Fever','Hard Rain','The Parish','The Passing','The Sacrifice','No Mercy','Crash Course','Death Toll','Dead Air','Blood Harvest','Cold Stream','The Last Stand'];
-const M=CN.map((n,i)=>({n,...(D.campanas[i+1]||{minutos:0,pts:0})})).sort((a,b)=>b.minutos-a.minutos),hrs=m=>(m/60).toFixed(1)+' horas';
-$('#stats').innerHTML=[[J.length,'JUGADORES'],[sum('kills'),'INFECTADOS ELIMINADOS'],[sum('tanks'),'TANKS DERRIBADOS'],[Math.round(M.reduce((a,m)=>a+m.minutos,0)/60),'HORAS DE CAMPAÑA']].map(x=>'<div><b>'+num(x[0])+'</b><span>'+x[1]+'</span></div>').join('');
-['.one','.two','.three'].forEach((s,i)=>{const c=$('.c'+s),j=J[i];if(!j)return c.remove();c.insertAdjacentHTML('beforeend','<div class=m>'+(i+1)+'</div><div class=av>'+(j.foto?'<img alt="" src="'+esc(j.foto)+'">':esc([...j.n][0]||'?'))+'</div><div class=info><div class=nm>'+esc(j.n)+'</div><div class=pt>'+num(j.pts)+' <small>PTS</small></div><div class=sm>'+ins(rango(j.pts))+rango(j.pts)[1]+' · '+falta(j.pts).t+'</div></div>');c.onclick=()=>abrir(j)});
+const hrs=m=>(m/60).toFixed(1)+' horas';
 const caja=(e,t,n,s)=>'<div class=aw><em>'+e+'</em><small>'+t+'</small><b>'+esc(n)+'</b><span>'+s+'</span></div>';
-$('#premios').innerHTML=[['<img class=pi alt="" loading=lazy src="img/p0-puntos.webp">','MÁS PUNTOS',0,'puntos'],['<img class=pi alt="" loading=lazy src="img/p1-exterminador.webp">','EXTERMINADOR',1,'infectados'],['<img class=pi alt="" loading=lazy src="img/p2-francotirador.webp">','FRANCOTIRADOR',2,'headshots'],['<img class=pi alt="" loading=lazy src="img/p3-tanks.webp">','MATA TANKS',3,'Tanks'],['<img class=pi alt="" loading=lazy src="img/p4-witches.webp">','CAZADOR DE WITCHES',4,'Witches']].map(x=>{const m=mejor(j=>j.semana?j.semana[x[2]]:0);return m&&m.semana&&m.semana[x[2]]?caja(x[0],x[1],m.n,'+'+num(m.semana[x[2]])+' '+x[3]):caja(x[0],x[1],'Libre','Gánalo esta semana')}).join('');
-const pt=mejor(j=>j.headshots/j.kills,J.filter(j=>j.kills>=100)),kl=mejor(j=>j.kills),MP=[...M].sort((a,b)=>b.pts-a.pts)[0],lo=mejor(j=>LG.filter(l=>j[l[3]]>=l[4]).length),rd=D.record_dia;
-$('#records').innerHTML=(kl?caja('🧟','MÁS INFECTADOS',kl.n,num(kl.kills)+' eliminados'):'')+(pt?caja('🔫','MEJOR PUNTERÍA',pt.n,Math.round(pt.headshots*100/pt.kills)+'% headshots (mín. 100)'):'')+(lo?caja('🏅','MÁS LOGROS',lo.n,LG.filter(l=>lo[l[3]]>=l[4]).length+' de '+LG.length):'')+caja('🔥','MEJOR DÍA',rd?rd.n:'-',rd?'+'+num(rd.pts)+' pts el '+rd.fecha:'Empieza a contar hoy')+caja('🗺️','CAMPAÑA MÁS JUGADA',M[0].n,hrs(M[0].minutos))+caja('⭐','CAMPAÑA CON MÁS PUNTOS',MP.n,num(MP.pts)+' pts');
-$('#mapas').innerHTML=M.map((m,i)=>'<div class=mp style="--h:'+i*26+(CN.includes(m.n)?';background-image:linear-gradient(#0b0b0c22,#0b0b0c66 45%,#0b0b0cf5 88%),url(img/c'+(CN.indexOf(m.n)+1)+'.webp)':'')+'"><i>'+String(i+1).padStart(2,0)+'</i><h4>'+m.n+'</h4>'+barra(m.minutos*100/Math.max(1,M[0].minutos))+'<span>'+hrs(m.minutos)+' · '+num(m.pts)+' pts</span></div>').join('');
-$('#rangos').innerHTML=RG.map(r=>{const n=J.filter(j=>rango(j.pts)===r).length;return '<div class=rc style="border-color:'+r[2]+'">'+ins(r,1)+'<b style="color:'+r[2]+'">'+r[1]+'</b><span>desde '+num(r[0])+' puntos<br>'+num(n)+(n===1?' jugador':' jugadores')+'</span></div>'}).join('');
-$('#logros').innerHTML=LG.map(l=>{const n=J.filter(j=>j[l[3]]>=l[4]).length;return logro(l,n,'<br>'+(n?num(n)+(n===1?' jugador lo tiene':' jugadores lo tienen'):'Nadie lo tiene aún'))}).join('');
 const VI=D.videos&&D.videos.length?D.videos:[['RPVEOkjMAKA','64 TANKS APOCALYPSE'],['eEHUS9ebEhg','Zombie Wolft en Left 4 Dead 2 (Wolfteam)'],['5z1-gGaI8vQ','Among Us en Left 4 Dead 2?'],['kXpxs3V3MfQ','VSCRIPT | FENRIR | TANK'],['-IkiTvtgm1Y','Música custom del Tank en TODOS los mapas'],['7Jj15r3Uy_g','Auras & Trails Particle Plugin']].map(v=>({id:v[0],titulo:v[1]}));
 $('#videos').innerHTML=VI.map(v=>'<a class=v target=_blank rel=noopener href="https://www.youtube.com/watch?v='+esc(v.id)+'"><div class=th><span class=play></span><img loading=lazy alt="" onerror="this.remove()" src="https://i.ytimg.com/vi/'+esc(v.id)+'/mqdefault.jpg"></div><p>'+esc(v.titulo)+'</p></a>').join('');
 // Mods: [id, imagen, titulo, descripcion, creditos]
@@ -273,20 +270,7 @@ const SKY='; Sky.cfg: Electrik, JaneDoe, Visor, vintik',MODS=[[["3481698791", "1
 ['m1','m2','m3'].forEach((k,i)=>$('#'+k).innerHTML=MODS[i].map(m=>'<a class=v target=_blank rel=noopener href="https://steamcommunity.com/sharedfiles/filedetails/?id='+m[0]+'"><div class=th><img loading=lazy alt="" onerror="this.remove()" src="https://images.steamusercontent.com/ugc/'+m[1]+'/?imw=637&imh=358&ima=fit&impolicy=Letterbox&imcolor=%23000000&letterbox=true"></div><p>'+esc(m[2])+'</p><p class=d>'+esc(m[3])+'</p>'+(m[4]?'<p class=cr>Créditos: '+esc(m[4].replace('+SKY',SKY))+'</p>':'')+'</a>').join(''));
 const CM=[['MENÚ Y ',"PERSONALIZACIÓN",[['!amazing','Menú principal: tienda, skins, glow y más'],['!buy','Tienda'],['!skin','Skins de personajes'],['!glow','Color de tu glow'],['!tplus','Efectos de pies'],['!hats','Hats'],['!mascota','Tu mascota'],['!pet','Elegir una mascota que te sigue'],['!yape','Enviar dinero a otro jugador'],['!emotes','Emotes'],['!stopemote','Detener el emote'],['!csm','Cambiar de superviviente']]],['TU ','RANK',[['!rank','Tu puesto y tus puntos'],['!top10','Los 10 mejores'],['!nextrank','Cuánto te falta para subir de puesto'],['!rankmenu','Menú del rank']]],['PARTIDA E ','INFORMACIÓN',[['!join','Unirte a los supervivientes'],['!afk','Pasar a espectador'],['!ping','Tu ping'],['!uptime','Tiempo encendido del servidor'],['!serverinfo','Información del servidor']]]];
 $('#cmds').innerHTML=CM.map(g=>'<h2 class=gap>'+g[0]+'<span>'+g[1]+'</span></h2><div class=cm>'+g[2].map(c=>'<div><code>'+c[0]+'</code>'+c[1]+'</div>').join('')+'</div>').join('');
-// Jugador de la semana
-const g7=j=>j.semana||[0,0,0,0,0],JS=mejor(j=>g7(j)[0]);
-if(JS&&g7(JS)[0]){const w=g7(JS);$('#jsem').innerHTML='<h2>JUGADOR <span>DE LA SEMANA</span></h2>'+(JS.foto?'<img class=jf2 alt="" src="'+esc(JS.foto)+'">':'<div class=jf2>'+esc([...JS.n][0]||'?')+'</div>')+'<div><div class=nb>'+esc(JS.n)+rac(JS)+'</div><div class=gp>+'+num(w[0])+' puntos</div><div style="margin-top:8px">'+chip(JS.pts)+'</div></div><div class=dts>'+[[w[1],'Infectados'],[w[2],'Headshots'],[w[3],'Tanks'],[w[4],'Witches']].map(x=>'<div><b>'+num(x[0])+'</b>'+x[1]+'</div>').join('')+'</div><button class=bt>VER PERFIL</button>';$('#jsem .bt').onclick=()=>abrir(JS)}
-else $('#jsem').innerHTML='<h2>JUGADOR <span>DE LA SEMANA</span></h2><img class=jf2 alt="" src="img/p0-puntos.webp"><div><div class=nb>Puesto libre</div><p class=sm>Juega esta semana y tu nombre sale aquí.</p></div>';
-// Duelo de la semana (lo elige exportar.php cada lunes)
-const DU=(D.duelo||[]).map(i=>J.find(j=>j.id===i));
-if(DU.length===2&&DU[0]&&DU[1]){const v=DU.map(j=>g7(j)[0]),t=v[0]+v[1],e=$('#duelo'),da=D.duelo_antes;
-const la=(j,i)=>'<button class=dj style="--k:'+(i?'#3f9dff':'#ff4a3d')+'">'+(j.foto?'<img class=jf2 alt="" src="'+esc(j.foto)+'">':'<span class=jf2>'+esc([...j.n][0]||'?')+'</span>')+'<span><b class=no>'+esc(j.n)+'</b><strong>+'+num(v[i])+' puntos</strong><small>'+rango(j.pts)[1]+'</small></span></button>';
-e.innerHTML='<h2>DUELO <span>DE LA SEMANA</span></h2><p class=sm>Gana quien sume más puntos hasta el domingo.</p><div class=dg>'+la(DU[0],0)+'<i>VS</i>'+la(DU[1],1)+'</div><div class=db><i style="width:'+(t?v[0]*100/t:50)+'%"></i><i></i></div>'+(da?'<p class=an><span>Duelo anterior:</span> <b class=no>'+esc(da[0])+'</b> <span>le ganó a</span> <b class=no>'+esc(da[2])+'</b> <span>por '+num(da[1])+' a '+num(da[3])+'</span></p>':'');
-e.hidden=false;e.querySelectorAll('.dj').forEach((b,i)=>b.onclick=()=>abrir(DU[i]))}
-// Misiones de la semana entre todos: [insignia, texto, dato, meta]. Cambia las metas aqui
-const MI=[['p1-exterminador','Eliminar infectados',1,5000],['p2-francotirador','Hacer headshots',2,600],['p3-tanks','Derribar Tanks',3,150],['p4-witches','Matar Witches',4,20]],EQ=D.equipo||[1,2,3,4,5].map((_,i)=>J.reduce((a,j)=>a+g7(j)[i],0));
-const lima=new Date(Date.now()-18e6).getUTCDay(),dq=lima===0?1:8-lima;
-$('#mis').innerHTML='<h2>MISIONES <span>DE LA SEMANA</span></h2><p class=sm>Las cumplimos entre todos. '+(dq===1?'Hoy es el último día.':'Quedan '+dq+' días.')+'</p>'+MI.map(m=>{const v=EQ[m[2]],ok=v>=m[3];return '<div class="mi2'+(ok?' ok':'')+'"><img alt="" src="img/'+m[0]+'-s.webp"><div>'+m[1]+'<span>'+(ok?'¡Cumplida! '+num(v):num(v)+' / '+num(m[3]))+'</span></div>'+barra(Math.min(100,v*100/m[3]))+'</div>'}).join('');
+const g7=j=>j.semana||[0,0,0,0,0];
 // Tarjeta para compartir (se dibuja en el navegador del jugador)
 const pic=u=>new Promise(ok=>{const i=new Image;i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=u});let tjb=null,tjn='';
 async function tarjeta(j){const r=rango(j.pts),k=IR[RG.indexOf(r)],[fondo,logo,bad,av]=await Promise.all([pic('img/g4.webp'),pic('img/logo-amazing.webp'),pic('img/'+k+'.webp'),j.foto?pic(j.foto):null]);await document.fonts.load('40px Anton').catch(()=>{});
@@ -315,8 +299,36 @@ $('#fa').onclick=()=>foto(fi-1);$('#fs').onclick=()=>foto(fi+1);$('#foto').oncli
 addEventListener('keydown',e=>{if($('#foto').hidden)return;if(e.key==='Escape')cierraFoto();if(e.key==='ArrowLeft')foto(fi-1);if(e.key==='ArrowRight')foto(fi+1)});
 // Numeros que suben al entrar
 function subir(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;document.querySelectorAll('#stats b').forEach(b=>{const n=+b.textContent.replace(/,/g,''),t0=performance.now();(function paso(t){const k=Math.min(1,Math.max(0,(t-t0)/1300));b.textContent=num(Math.round(n*(1-Math.pow(1-k,3))));if(k<1)requestAnimationFrame(paso)})(t0)})}
+// Dibuja todo lo que depende de los datos (al abrir y cada vez que llegan nuevos)
+function dibuja(){
+rep={};J.forEach(j=>rep[j.n]=(rep[j.n]||0)+1);
+pon('#nombres',J.map(j=>'<option value="'+esc(etq(j))+'">').join(''));
+const M=CN.map((n,i)=>({n,...(D.campanas[i+1]||{minutos:0,pts:0})})).sort((a,b)=>b.minutos-a.minutos);
+pon('#stats',[[J.length,'JUGADORES'],[sum('kills'),'INFECTADOS ELIMINADOS'],[sum('tanks'),'TANKS DERRIBADOS'],[Math.round(M.reduce((a,m)=>a+m.minutos,0)/60),'HORAS DE CAMPAÑA']].map(x=>'<div><b>'+num(x[0])+'</b><span>'+x[1]+'</span></div>').join(''));
+['.one','.two','.three'].forEach((s,i)=>{const c=$('.c'+s),j=J[i];c.hidden=!j;c.style.display=j?'':'none';if(!j)return;const h='<div class=m>'+(i+1)+'</div><div class=av>'+(j.foto?'<img alt="" src="'+esc(j.foto)+'">':esc([...j.n][0]||'?'))+'</div><div class=info><div class=nm>'+esc(j.n)+'</div><div class=pt>'+num(j.pts)+' <small>PTS</small></div><div class=sm>'+ins(rango(j.pts))+rango(j.pts)[1]+' · '+falta(j.pts).t+'</div></div>';if(c._h!==h){c._h=h;c.querySelectorAll('.m,.av,.info').forEach(e=>e.remove());c.insertAdjacentHTML('beforeend',h)}c.onclick=()=>abrir(j)});
+pon('#premios',[['<img class=pi alt="" loading=lazy src="img/p0-puntos.webp">','MÁS PUNTOS',0,'puntos'],['<img class=pi alt="" loading=lazy src="img/p1-exterminador.webp">','EXTERMINADOR',1,'infectados'],['<img class=pi alt="" loading=lazy src="img/p2-francotirador.webp">','FRANCOTIRADOR',2,'headshots'],['<img class=pi alt="" loading=lazy src="img/p3-tanks.webp">','MATA TANKS',3,'Tanks'],['<img class=pi alt="" loading=lazy src="img/p4-witches.webp">','CAZADOR DE WITCHES',4,'Witches']].map(x=>{const m=mejor(j=>j.semana?j.semana[x[2]]:0);return m&&m.semana&&m.semana[x[2]]?caja(x[0],x[1],m.n,'+'+num(m.semana[x[2]])+' '+x[3]):caja(x[0],x[1],'Libre','Gánalo esta semana')}).join(''));
+const pt=mejor(j=>j.headshots/j.kills,J.filter(j=>j.kills>=100)),kl=mejor(j=>j.kills),MP=[...M].sort((a,b)=>b.pts-a.pts)[0],lo=mejor(j=>LG.filter(l=>j[l[3]]>=l[4]).length),rd=D.record_dia;
+pon('#records',(kl?caja('🧟','MÁS INFECTADOS',kl.n,num(kl.kills)+' eliminados'):'')+(pt?caja('🔫','MEJOR PUNTERÍA',pt.n,Math.round(pt.headshots*100/pt.kills)+'% headshots (mín. 100)'):'')+(lo?caja('🏅','MÁS LOGROS',lo.n,LG.filter(l=>lo[l[3]]>=l[4]).length+' de '+LG.length):'')+caja('🔥','MEJOR DÍA',rd?rd.n:'-',rd?'+'+num(rd.pts)+' pts el '+rd.fecha:'Empieza a contar hoy')+caja('🗺️','CAMPAÑA MÁS JUGADA',M[0].n,hrs(M[0].minutos))+caja('⭐','CAMPAÑA CON MÁS PUNTOS',MP.n,num(MP.pts)+' pts'));
+pon('#mapas',M.map((m,i)=>'<div class=mp style="--h:'+i*26+(CN.includes(m.n)?';background-image:linear-gradient(#0b0b0c22,#0b0b0c66 45%,#0b0b0cf5 88%),url(img/c'+(CN.indexOf(m.n)+1)+'.webp)':'')+'"><i>'+String(i+1).padStart(2,0)+'</i><h4>'+m.n+'</h4>'+barra(m.minutos*100/Math.max(1,M[0].minutos))+'<span>'+hrs(m.minutos)+' · '+num(m.pts)+' pts</span></div>').join(''));
+pon('#rangos',RG.map(r=>{const n=J.filter(j=>rango(j.pts)===r).length;return '<div class=rc style="border-color:'+r[2]+'">'+ins(r,1)+'<b style="color:'+r[2]+'">'+r[1]+'</b><span>desde '+num(r[0])+' puntos<br>'+num(n)+(n===1?' jugador':' jugadores')+'</span></div>'}).join(''));
+pon('#logros',LG.map(l=>{const n=J.filter(j=>j[l[3]]>=l[4]).length;return logro(l,n,'<br>'+(n?num(n)+(n===1?' jugador lo tiene':' jugadores lo tienen'):'Nadie lo tiene aún'))}).join(''));
+// Jugador de la semana
+const JS=mejor(j=>g7(j)[0]);
+if(JS&&g7(JS)[0]){const w=g7(JS);pon('#jsem','<h2>JUGADOR <span>DE LA SEMANA</span></h2>'+(JS.foto?'<img class=jf2 alt="" src="'+esc(JS.foto)+'">':'<div class=jf2>'+esc([...JS.n][0]||'?')+'</div>')+'<div><div class=nb>'+esc(JS.n)+rac(JS)+'</div><div class=gp>+'+num(w[0])+' puntos</div><div style="margin-top:8px">'+chip(JS.pts)+'</div></div><div class=dts>'+[[w[1],'Infectados'],[w[2],'Headshots'],[w[3],'Tanks'],[w[4],'Witches']].map(x=>'<div><b>'+num(x[0])+'</b>'+x[1]+'</div>').join('')+'</div><button class=bt>VER PERFIL</button>');$('#jsem .bt').onclick=()=>abrir(JS)}
+else pon('#jsem','<h2>JUGADOR <span>DE LA SEMANA</span></h2><img class=jf2 alt="" src="img/p0-puntos.webp"><div><div class=nb>Puesto libre</div><p class=sm>Juega esta semana y tu nombre sale aquí.</p></div>');
+// Duelo de la semana (lo elige exportar.php cada lunes)
+const DU=(D.duelo||[]).map(i=>J.find(j=>j.id===i));
+if(DU.length===2&&DU[0]&&DU[1]){const v=DU.map(j=>g7(j)[0]),t=v[0]+v[1],e=$('#duelo'),da=D.duelo_antes;
+const la=(j,i)=>'<button class=dj style="--k:'+(i?'#3f9dff':'#ff4a3d')+'">'+(j.foto?'<img class=jf2 alt="" src="'+esc(j.foto)+'">':'<span class=jf2>'+esc([...j.n][0]||'?')+'</span>')+'<span><b class=no>'+esc(j.n)+'</b><strong>+'+num(v[i])+' puntos</strong><small>'+rango(j.pts)[1]+'</small></span></button>';
+pon('#duelo','<h2>DUELO <span>DE LA SEMANA</span></h2><p class=sm>Gana quien sume más puntos hasta el domingo.</p><div class=dg>'+la(DU[0],0)+'<i>VS</i>'+la(DU[1],1)+'</div><div class=db><i style="width:'+(t?v[0]*100/t:50)+'%"></i><i></i></div>'+(da?'<p class=an><span>Duelo anterior:</span> <b class=no>'+esc(da[0])+'</b> <span>le ganó a</span> <b class=no>'+esc(da[2])+'</b> <span>por '+num(da[1])+' a '+num(da[3])+'</span></p>':''));
+e.hidden=false;e.querySelectorAll('.dj').forEach((b,i)=>b.onclick=()=>abrir(DU[i]))}else $('#duelo').hidden=true;
+// Misiones de la semana entre todos: [insignia, texto, dato, meta]. Cambia las metas aqui
+const MI=[['p1-exterminador','Eliminar infectados',1,5000],['p2-francotirador','Hacer headshots',2,600],['p3-tanks','Derribar Tanks',3,150],['p4-witches','Matar Witches',4,20]],EQ=D.equipo||[1,2,3,4,5].map((_,i)=>J.reduce((a,j)=>a+g7(j)[i],0));
+const lima=new Date(Date.now()-18e6).getUTCDay(),dq=lima===0?1:8-lima;
+pon('#mis','<h2>MISIONES <span>DE LA SEMANA</span></h2><p class=sm>Las cumplimos entre todos. '+(dq===1?'Hoy es el último día.':'Quedan '+dq+' días.')+'</p>'+MI.map(m=>{const v=EQ[m[2]],ok=v>=m[3];return '<div class="mi2'+(ok?' ok':'')+'"><img alt="" src="img/'+m[0]+'-s.webp"><div>'+m[1]+'<span>'+(ok?'¡Cumplida! '+num(v):num(v)+' / '+num(m[3]))+'</span></div>'+barra(Math.min(100,v*100/m[3]))+'</div>'}).join(''));
 $('#note').textContent='Actualizado: '+D.fecha;
-tabla();lista();comparar();addEventListener('hashchange',ruta);ruta();
+tabla();lista();comparar();iconos()}
+dibuja();addEventListener('hashchange',ruta);ruta();
 // Musica: reproductor oficial de YouTube, en orden al azar. [codigo del video, segundo de inicio, cancion, artista]
 const CANCIONES=[['uEDhGX-UTeI',15,'Bad Liar','Imagine Dragons'],['ahCMf3lp0go',73,'Take A Walk (Vicion Remix)','Passion Pit'],['sENM2wA_FTg',17,"It's Time",'Imagine Dragons'],['pPv3cU61_-M',0,'Last Christmas','Wham!'],['WRz2MxhAdJo',0,'Without You','Avicii, Sandro Cavazza'],['w3viBe2Q0P8',0,'Radioactive','Imagine Dragons']];
 const IC={play:'<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>',pausa:'<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>'};
@@ -362,18 +374,32 @@ const CAP=[,['Hotel','Calles','Centro comercial','Atrio'],['Autopista','Feria','
 const FC={},FOTOS=CAP.map((_,i)=>i),CF=CAP.flatMap((L,c)=>L.map((_,i)=>'c'+c+'m'+(i+1)));
 const DIF={easy:'Fácil',normal:'Normal',hard:'Avanzado',impossible:'Experto'};
 function extra(v){const x=[];if(DIF[v.dif])x.push('Dificultad: '+DIF[v.dif]);if(v.vivos&&v.vivos[1])x.push('Vivos: '+v.vivos[0]+' de '+v.vivos[1]);if(v.tanks)x.push(v.tanks+(v.tanks===1?' Tank derribado':' Tanks derribados'));if(v.reinicios)x.push(v.reinicios+(v.reinicios===1?' reinicio':' reinicios'));return x.length?'<div class=vx>'+x.map(t=>'<span>'+t+'</span>').join('')+'</div>':''}
-function panel(d){const e=$('#vivo'),v=d.vivo,viejo=!d.ts||Date.now()/1000-d.ts>1800;e.hidden=!d.ts;if(!d.ts)return;
+let oido=0; // cuando llego la ultima senal en tiempo real
+function panel(d){const e=$('#vivo'),v=d.vivo,edad=Date.now()/1000-(d.ts||0),viejo=!d.ts||(RT?Date.now()-oido>95000&&edad>95:edad>1800);e.hidden=!d.ts;if(!d.ts)return;
 const dc='https://discord.gg/Xu2Nu9gCAw',bot=t=>'<a class=bt target=_blank rel=noopener href="'+dc+'">'+t+'</a>';
-if(!v||viejo){e.className='vivo off';e.innerHTML='<div class=vt>PARTIDA EN VIVO<i>● Servidor apagado</i></div><div class=vo><span>No hay partida ahora. En Discord avisamos cuando abre el servidor.</span>'+bot('AVISARME EN DISCORD')+'</div>';return}
+if(!v||viejo){e.className='vivo off';pon('#vivo','<div class=vt>PARTIDA EN VIVO<i>● Servidor apagado</i></div><div class=vo><span>No hay partida ahora. En Discord avisamos cuando abre el servidor.</span>'+bot('AVISARME EN DISCORD')+'</div>');return}
 const m=/^c([0-9]{1,2})m([0-9])/.exec(v.mapa),c=m&&+m[1],k=m&&+m[2],L=c&&CAP[c]||[],n=v.lista.length?v.lista:[],mx=Math.max(v.max,v.j,1),lleno=v.j>=mx;
-e.className='vivo';e.innerHTML='<div class=vt>PARTIDA EN VIVO<i>● Servidor activo</i></div><div class=vb><div class=vf><span>Campaña actual</span><b>'+esc(c&&CN[c-1]||v.mapa)+'</b>'+(L[k-1]?'<span>Capítulo '+k+' de '+L.length+': '+L[k-1]+'</span>':'')+'</div><div class=vd><div class=vn><b>'+v.j+' / '+mx+'</b><span>'+(lleno?'servidor lleno':'jugadores ahora')+'</span></div><div class=vp>'+Array.from({length:mx},(_,i)=>'<i'+(i<v.j?' class=x':'')+'></i>').join('')+'</div>'+extra(v)+'<ul class=vj>'+(n.slice(0,8).map(x=>{const j=rep[x[0]]===1&&J.find(j=>j.n===x[0]);return '<li><span style="all:unset">'+(j&&j.id?'<a href="#j='+j.id+'">'+esc(x[0])+'</a><em>#'+j.pos+'</em>':esc(x[0]))+'</span><span>'+(x[1]>=60?Math.floor(x[1]/60)+' h '+x[1]%60:x[1])+' min</span></li>'}).join('')||'<li class=va>'+(v.j?'Jugando ahora':'Entra y sé el primero')+'</li>')+(n.length>8?'<li class=va>y '+(n.length-8)+' más</li>':'')+'</ul>'+(UNIRSE?'<a class=bt href="'+UNIRSE+'">UNIRME A LA PARTIDA</a>':bot('UNIRME POR DISCORD'))+'</div></div>'+(L.length?'<div class="vc'+(CF.some(x=>x.startsWith('c'+c+'m'))?' ft':'')+'" style="--n:'+L.length+'">'+L.map((t,i)=>'<div class='+(i+1<k?'h':i+1===k?'a':'n')+(CF.includes('c'+c+'m'+(i+1))?' style="--f:url(img/c'+c+'m'+(i+1)+'.webp)"':'')+'>'+t+'<small>'+(i+1<k?'Completado':i+1===k?'Jugando ahora':i===k?'Sigue':i===L.length-1?'Final':'Pendiente')+'</small></div>').join('')+'</div>':'');
+e.className='vivo';pon('#vivo','<div class=vt>PARTIDA EN VIVO<i>● Servidor activo</i></div><div class=vb><div class=vf><span>Campaña actual</span><b>'+esc(c&&CN[c-1]||v.mapa)+'</b>'+(L[k-1]?'<span>Capítulo '+k+' de '+L.length+': '+L[k-1]+'</span>':'')+'</div><div class=vd><div class=vn><b>'+v.j+' / '+mx+'</b><span>'+(lleno?'servidor lleno':'jugadores ahora')+'</span></div><div class=vp>'+Array.from({length:mx},(_,i)=>'<i'+(i<v.j?' class=x':'')+'></i>').join('')+'</div>'+extra(v)+'<ul class=vj>'+(n.slice(0,8).map(x=>{const j=rep[x[0]]===1&&J.find(j=>j.n===x[0]);return '<li><span style="all:unset">'+(j&&j.id?'<a href="#j='+j.id+'">'+esc(x[0])+'</a><em>#'+j.pos+'</em>':esc(x[0]))+'</span><span>'+(x[1]>=60?Math.floor(x[1]/60)+' h '+x[1]%60:x[1])+' min</span></li>'}).join('')||'<li class=va>'+(v.j?'Jugando ahora':'Entra y sé el primero')+'</li>')+(n.length>8?'<li class=va>y '+(n.length-8)+' más</li>':'')+'</ul>'+(UNIRSE?'<a class=bt href="'+UNIRSE+'">UNIRME A LA PARTIDA</a>':bot('UNIRME POR DISCORD'))+'</div></div>'+(L.length?'<div class="vc'+(CF.some(x=>x.startsWith('c'+c+'m'))?' ft':'')+'" style="--n:'+L.length+'">'+L.map((t,i)=>'<div class='+(i+1<k?'h':i+1===k?'a':'n')+(CF.includes('c'+c+'m'+(i+1))?' style="--f:url(img/c'+c+'m'+(i+1)+'.webp)"':'')+'>'+t+'<small>'+(i+1<k?'Completado':i+1===k?'Jugando ahora':i===k?'Sigue':i===L.length-1?'Final':'Pendiente')+'</small></div>').join('')+'</div>':''));
 const f=$('#vivo .vf'),g=u=>f.style.backgroundImage='linear-gradient(#0000 30%,#0b0b0cf0),url(img/'+u+'.webp)';g(FC[c]||'g4');if(c&&FOTOS.includes(c))g('c'+c)}
-panel(D);const refresca=()=>fetch('datos.js?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():Promise.reject()).then(t=>panel(JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1)))).catch(()=>panel(D));
-setTimeout(refresca,1500);setInterval(()=>{if(!document.hidden)refresca()},180000);
+panel(D);
+const nuevos=d=>{datos(d);dibuja();panel(D);const b=$('#perfil .box'),j=!$('#perfil').hidden&&J.find(j=>location.hash==='#j='+j.id);if(j&&b._j!==JSON.stringify(j)){const y=b.scrollTop;perfil(j);b.scrollTop=y}};
+// Plan B: datos.js de GitHub, cada 3 minutos
+const refresca=()=>fetch('datos.js?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():Promise.reject()).then(t=>{const d=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));if((!RT&&(d.ts||0)>(D.ts||0))||(RT&&(d.ts||0)>(D.ts||0)+60)){RT=false;nuevos(d)}else panel(D)}).catch(()=>panel(D));
+// Tiempo real: Firebase avisa solo de lo que cambia. Llega en trozos: j = jugadores, f = fotos, r = lo demas
+const FB='https://amazing-coop-default-rtdb.firebaseio.com/web.json';let ES_=null,caja_={},espera=0,ultTs=0;
+function pega(ruta,v){const k=ruta.split('/').filter(Boolean);if(!k.length){caja_=v||{};return}let o=caja_;k.slice(0,-1).forEach(x=>o=o[x]&&typeof o[x]==='object'?o[x]:o[x]={});if(v===null)delete o[k.at(-1)];else o[k.at(-1)]=v}
+function arma(){espera=0;const c=caja_,r=c.r||{},j=c.j||{};if(!r.orden||!r.ts)return;try{const d={ts:r.ts};for(const k in r)if(k!=='ts'&&k!=='orden')d[k]=JSON.parse(r[k]);
+d.jugadores=r.orden.split(',').filter(i=>j[i]).map(i=>{const x=JSON.parse(j[i]);if(c.f&&c.f[i])x.foto=c.f[i];return x});if(!d.jugadores.length||!d.campanas)return;
+if(ultTs&&r.ts!==ultTs)oido=Date.now();ultTs=r.ts;if(!RT&&r.ts<(D.ts||0))return;RT=true;nuevos(d)}catch(e){}}
+function conecta(){if(ES_||document.hidden||!window.EventSource)return;ES_=new EventSource(FB);
+const llega=e=>{try{const m=JSON.parse(e.data);if(!m)return;if(e.type==='put')pega(m.path,m.data);else for(const k in m.data)pega(m.path+'/'+k,m.data[k]);if(!espera)espera=setTimeout(arma,120)}catch(x){}};
+ES_.addEventListener('put',llega);ES_.addEventListener('patch',llega);['cancel','auth_revoked'].forEach(x=>ES_.addEventListener(x,suelta));ES_.onerror=()=>{if(ES_&&ES_.readyState===2){suelta();setTimeout(conecta,60000)}}}
+function suelta(){if(ES_)ES_.close();ES_=null;RT=false;ultTs=0;caja_={}}
+// En segundo plano se suelta la conexion al minuto, para dejar sitio a otros (maximo 100 a la vez)
+let oculto=0;document.addEventListener('visibilitychange',()=>{clearTimeout(oculto);if(document.hidden)oculto=setTimeout(suelta,60000);else{refresca();conecta()}});
+setTimeout(()=>{refresca();conecta()},1200);setInterval(()=>{if(document.hidden)return;if(!RT||Date.now()-oido>95000)refresca()},180000);
+setInterval(()=>{if(RT)panel(D)},15000);
 const menu=v=>{$('#barra').classList.toggle('ab',v);$('#ham').setAttribute('aria-expanded',v)};$('#ham').onclick=()=>menu(!$('#barra').classList.contains('ab'));$('#nav').addEventListener('click',()=>menu(false));
-const P_={craneo:'<path d="M12 3a8 8 0 00-5 14v3h10v-3a8 8 0 00-5-14z"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><path d="M11 20v-3M13 20v-3"/>',gota:'<path d="M12 3s6 7 6 11a6 6 0 01-12 0c0-4 6-11 6-11z"/>',mira:'<circle cx="12" cy="12" r="7"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/>',cruz:'<path d="M9 4h6v5h5v6h-5v5H9v-5H4V9h5z"/>',corazon:'<path d="M12 20S4 15 4 9a4 4 0 018-1 4 4 0 018 1c0 6-8 11-8 11z"/>',medalla:'<circle cx="12" cy="15" r="6"/><path d="M8 10L5 3h5l2 5 2-5h5l-3 7"/>',fuego:'<path d="M12 3c1 4 6 6 6 11a6 6 0 01-12 0c0-3 2-4 3-7 1 2 2 2 2 4 2-2 1-5 1-8z"/>',mapa:'<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>',estrella:'<path d="M12 3l3 6 6 1-4.500 4 1 6-5.500-3-5.500 3 1-6L3 10l6-1z"/>'};
-const M_={'💀':'craneo','🩸':'gota','🎯':'mira','💊':'cruz','🤝':'corazon','🧟':'craneo','🔫':'mira','🏅':'medalla','🔥':'fuego','🗺️':'mapa','⭐':'estrella'};
-document.querySelectorAll('.aw em').forEach(e=>{const k=M_[e.textContent];if(k)e.innerHTML='<svg class=ico viewBox="0 0 24 24">'+P_[k]+'</svg>'});
 // Aplicar el idioma a la pagina y a lo que cambie despues
 document.querySelectorAll('#len button').forEach(b=>{b.classList.toggle('a',b.dataset.l===idioma);b.setAttribute('aria-pressed',b.dataset.l===idioma);b.onclick=()=>{try{localStorage.setItem('idioma',b.dataset.l)}catch(e){}const u=new URL(location.href);u.searchParams.delete('lang');if(b.dataset.l!==idioma){history.replaceState(null,'',u);location.reload()}}});
 if(idioma==='en'){document.documentElement.lang='en';document.title='AMAZING COOP - Ranking';
