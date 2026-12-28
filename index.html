@@ -180,7 +180,7 @@ tabla();lista();comparar();addEventListener('hashchange',ruta);ruta();
 // Musica: reproductor oficial de YouTube, en orden al azar. [codigo del video, segundo de inicio, cancion, artista]
 const CANCIONES=[['uEDhGX-UTeI',15,'Bad Liar','Imagine Dragons'],['ahCMf3lp0go',73,'Take A Walk (Vicion Remix)','Passion Pit'],['sENM2wA_FTg',17,"It's Time",'Imagine Dragons'],['pPv3cU61_-M',0,'Last Christmas','Wham!'],['WRz2MxhAdJo',0,'Without You','Avicii, Sandro Cavazza'],['w3viBe2Q0P8',0,'Radioactive','Imagine Dragons']];
 const IC={play:'<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>',pausa:'<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>'};
-let yt=null,listo=false,quiere=false,suena=false,fallos=0,cola=[],actual=null;const vol=$('#vol');vol.value=40;try{vol.value=localStorage.getItem('vol')??40}catch(e){}
+let yt=null,listo=false,quiere=false,suena=false,fallos=0,cola=[],actual=null;const vol=$('#vol');vol.value=80;try{const v=+(localStorage.getItem('vol')??80);if(v>=10)vol.value=v}catch(e){}
 // Al azar sin repetir: suenan todas antes de volver a mezclar
 function sacar(){if(!cola.length){cola=[...CANCIONES];for(let i=cola.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[cola[i],cola[k]]=[cola[k],cola[i]]}
 if(cola.length>1&&cola[cola.length-1]===actual)cola.unshift(cola.pop())}actual=cola.pop();$('#mn').textContent=$('#mn').title=actual[2]}
@@ -203,11 +203,11 @@ if(!pausada){addEventListener('click',auto,true);addEventListener('keydown',auto
 function tocar(){quiere=true;suena=false;fallos=0;pinta('Cargando...');if(listo)yt.playVideo();else cargar()}
 // Se deja listo al abrir la pagina para que suene al instante
 function cargar(){if(yt||window.onYouTubeIframeAPIReady)return;
-window.onYouTubeIframeAPIReady=()=>{yt=new YT.Player('yt',{playerVars:{playsinline:1,rel:0},events:{onAutoplayBlocked:()=>{quiere=suena=false;pinta('Pulsa ▶ para escuchar')},onReady:()=>{listo=true;yt.setVolume(+vol.value);if(mudo)yt.mute();quiere?yt.loadVideoById(video()):yt.cueVideoById(video())},
+window.onYouTubeIframeAPIReady=()=>{yt=new YT.Player('yt',{playerVars:{playsinline:1,rel:0,controls:0,disablekb:1},events:{onAutoplayBlocked:()=>{quiere=suena=false;pinta('Pulsa ▶ para escuchar')},onReady:()=>{listo=true;yt.setVolume(+vol.value);mudo?yt.mute():yt.unMute();quiere?yt.loadVideoById(video()):yt.cueVideoById(video())},
 onError:()=>{if(++fallos>=CANCIONES.length)return falla();if(quiere)siguiente();else{sacar();yt.cueVideoById(video())}},
 onStateChange:e=>{if(e.data===1){fallos=0;quiere=suena=true;pinta(actual[3])}else if(e.data===2){quiere=suena=false;pinta('En pausa')}else if(e.data===0)siguiente()}}})};
 const c=document.createElement('script');c.src='https://www.youtube.com/iframe_api';c.onerror=()=>{delete window.onYouTubeIframeAPIReady;if(quiere)falla()};document.head.append(c)}
-vol.oninput=()=>{if(listo)yt.setVolume(+vol.value);try{localStorage.setItem('vol',vol.value)}catch(e){}};
+vol.oninput=()=>{if(mudo&&+vol.value){mudo=false;sonido()}if(listo)yt.setVolume(+vol.value);try{localStorage.setItem('vol',vol.value)}catch(e){}};
 sacar();pinta('Haz clic para escuchar');addEventListener('load',()=>setTimeout(cargar,300));
 for(let i=0;i<28;i++){const e=document.createElement('i');e.className='em';e.style.cssText='left:'+Math.random()*100+'vw;animation-duration:'+(7+Math.random()*9)+'s;animation-delay:-'+Math.random()*16+'s';document.body.append(e)}
 </script></body></html>
