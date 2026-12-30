@@ -373,7 +373,7 @@ const $=s=>document.querySelector(s),num=v=>v.toLocaleString('en-US'),POR=20;
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let RT=false; // true = llegando datos en tiempo real
 let D=typeof DATA!=='undefined'?DATA:{jugadores:[],campanas:{},videos:[],fecha:'sin datos'};
-let J,P;function datos(d){D=d;J=D.jugadores;P=D.periodos||{};J.forEach((j,i)=>{j.pos=i+1;if(j.f)j.foto='img/f/'+j.id+'.jpg?'+j.f})}
+let J,P;function datos(d){D=d;J=D.jugadores;P=D.periodos||{};J.forEach((j,i)=>{j.pos=i+1;if(j.f)j.foto='img/f/'+j.id+'.jpg?'+j.f;else if(/^[0-9a-f]{40}$/.test(j.a))j.foto='https://avatars.steamstatic.com/'+j.a+'_full.jpg'})}
 const LE=n=>esc([...String(n)][0]||'?'),cara=j=>'<span class=fot>'+LE(j.n)+(j.foto?'<img alt="" loading=lazy decoding=async src="'+esc(j.foto)+'">':'')+'</span>',cf=j=>cara(j)+ban(j.pais),porNombre=n=>{const L=J.filter(j=>j.n===n);return L.length===1?L[0]:null},caraDe=n=>{const j=porNombre(n);return j?cara(j):''};
 addEventListener('error',e=>{const i=e.target;if(i.tagName!=='IMG'||!i.getAttribute('src').startsWith('img/f/'))return;if(i.classList.contains('jf2')){const d=document.createElement('div');d.className='jf2';d.textContent=i.dataset.l||'?';i.replaceWith(d)}else if(i.dataset.l)i.replaceWith(i.dataset.l);else i.remove()},true);
 // Si datos.js es viejo, se espera un momento al dato en vivo en vez de mostrar numeros de antes
@@ -479,7 +479,7 @@ const CM=[['MENÚ Y ',"PERSONALIZACIÓN",[['!amazing','Menú principal: tienda, 
 $('#cmds').innerHTML=CM.map(g=>'<h2 class=gap>'+g[0]+'<span>'+g[1]+'</span></h2><div class=cm>'+g[2].map(c=>'<div><code>'+c[0]+'</code>'+c[1]+'</div>').join('')+'</div>').join('');
 const g7=j=>j.semana||[0,0,0,0,0];
 // Tarjeta para compartir (se dibuja en el navegador del jugador)
-const pic=u=>new Promise(ok=>{const i=new Image;i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=u});let tjb=null,tjn='';
+const pic=u=>new Promise(ok=>{const i=new Image;if(/^https:/.test(u))i.crossOrigin='anonymous';i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=u});let tjb=null,tjn='';
 async function tarjeta(j){const r=rango(j.pts),k=IR[RG.indexOf(r)],[fondo,logo,bad,av]=await Promise.all([pic('img/g4.webp'),pic('img/logo-amazing.webp'),pic('img/'+k+'.webp'),j.foto?pic(j.foto):null]);await document.fonts.load('40px Anton').catch(()=>{});
 const c=document.createElement('canvas');c.width=1200;c.height=630;const x=c.getContext('2d');x.fillStyle='#0d0b0c';x.fillRect(0,0,1200,630);if(fondo){x.globalAlpha=.42;x.drawImage(fondo,0,-22,1200,675);x.globalAlpha=1}
 let g=x.createLinearGradient(0,0,1200,0);g.addColorStop(0,'#0d0b0cf2');g.addColorStop(.62,'#0d0b0ca8');g.addColorStop(1,r[2]+'55');x.fillStyle=g;x.fillRect(0,0,1200,630);x.strokeStyle=r[2];x.lineWidth=10;x.strokeRect(5,5,1190,620);
